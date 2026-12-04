@@ -4,8 +4,6 @@ import { getBundles, getCatalog, getSettings } from "../../lib/data";
 import { getLang, getT } from "../../lib/i18n-server";
 import { formatMoney, pick } from "../../lib/format";
 import { PLANTING_KINDS } from "../../lib/types";
-import { toFinderBundles } from "../../lib/finder";
-import { AreaFinder } from "../../components/store/AreaFinder";
 import { BundleCard } from "../../components/store/BundleCard";
 import { TreeCatalog } from "../../components/store/TreeCatalog";
 import { RulerIcon, ShovelIcon, TruckIcon } from "../../components/icons";
@@ -63,9 +61,6 @@ export default async function PlantingPage() {
 
       {bundles.length > 0 && (
         <>
-          <section className="container-page pb-14">
-            <AreaFinder bundles={toFinderBundles(bundles)} service="planting" />
-          </section>
           <section className="container-page pb-16" aria-labelledby="planting-bundles">
             <h2 id="planting-bundles" className="text-2xl font-bold md:text-3xl">
               {t("باقات الزراعة", "Planting bundles")}

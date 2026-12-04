@@ -4,8 +4,6 @@ import { getBundles, getCatalog, getSettings } from "../../lib/data";
 import { getLang, getT } from "../../lib/i18n-server";
 import { pick } from "../../lib/format";
 import { BUSINESS_AUDIENCES, BUSINESS_KINDS } from "../../lib/types";
-import { toFinderBundles } from "../../lib/finder";
-import { AreaFinder } from "../../components/store/AreaFinder";
 import { BundleCard } from "../../components/store/BundleCard";
 import { Thumb } from "../../components/store/Thumb";
 
@@ -46,10 +44,6 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
           )}
         </p>
       </header>
-
-      <section className="container-page pb-14">
-        <AreaFinder bundles={toFinderBundles(bundles)} service="business" />
-      </section>
 
       <section className="container-page pb-16" aria-labelledby="bundles-heading">
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

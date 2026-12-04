@@ -14,8 +14,8 @@ export default async function FaqPage() {
     [
       t("إزاي أعرف الباقة المناسبة لمكاني؟", "How do I know which bundle fits my space?"),
       t(
-        "كل باقة مكتوب جنبها المساحة المناسبة لها بالمتر. استخدم المسطرة في صفحة الباقات، أو اكتب المساحة، وهتظهر لك الباقة الأقرب.",
-        "Every bundle lists the floor area it suits. Use the ruler on the bundles page or type your area to see the closest bundle.",
+        "كل باقة مكتوب عليها المساحة المناسبة لها بالمتر وعدد النباتات اللي فيها. لو محتار بين باقتين أو مساحتك أكبر، كلمنا ونقترح عليك.",
+        "Every bundle shows the floor area it suits and how many plants it has. If you're torn between two or your space is larger, contact us and we'll suggest one.",
       ),
     ],
     [

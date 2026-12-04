@@ -222,7 +222,7 @@ export function BundleForm({
               <label htmlFor="areaMax" className="label">{t("إلى (م²)", "To (m²)")}</label>
               <input id="areaMax" type="number" min={0} value={form.areaMax} onChange={(e) => set("areaMax", e.target.value)} className="field num" />
             </div>
-            <p className="hint col-span-2 !mt-0">{t("الفدان = ٤٢٠٠ م². المسطرة في الموقع بتستخدم المساحة دي.", "1 feddan = 4,200 m². The area ruler on the site uses this range.")}</p>
+            <p className="hint col-span-2 !mt-0">{t("الفدان = ٤٢٠٠ م². المساحة دي بتظهر على كرت الباقة.", "1 feddan = 4,200 m². This range is shown on the bundle card.")}</p>
           </div>
           <fieldset>
             <legend className="label">{t("مناسبة لـ", "Suited to")}</legend>

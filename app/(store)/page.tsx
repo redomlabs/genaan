@@ -4,8 +4,6 @@ import { OurWork } from "../components/store/OurWork";
 import { getT } from "../lib/i18n-server";
 import { formatMoney, formatNumber, pick } from "../lib/format";
 import { PLANTING_KINDS } from "../lib/types";
-import { toFinderBundles } from "../lib/finder";
-import { AreaFinder } from "../components/store/AreaFinder";
 import { BundleCard } from "../components/store/BundleCard";
 import { ShovelIcon, TruckIcon } from "../components/icons";
 
@@ -52,23 +50,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Area finder */}
-      <section className="container-page py-16 md:py-24">
-        <div className="mb-8 max-w-2xl">
-          <h2 className="font-display text-2xl md:text-4xl">{t("قولنا المساحة، نقولك الباقة.", "Tell us the size. We'll suggest the bundle.")}</h2>
-          <p className="mt-4 text-base leading-8 text-moss">
-            {t(
-              "كل باقة متصممة لمساحة معينة. حرّك المسطرة لمساحة مكانك أو أرضك وشوف الباقة اللي تناسبها وسعرها.",
-              "Each bundle is planned for a range of space. Slide the ruler to your size to see the bundle that fits and what it costs.",
-            )}
-          </p>
-        </div>
-        <AreaFinder bundles={toFinderBundles(bundles)} showTabs />
-      </section>
-
       {/* Workplace bundles */}
       {showcase.length > 0 && (
-        <section className="container-page pb-16 md:pb-24">
+        <section className="container-page py-16 md:py-24">
           <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div className="max-w-2xl">
               <h2 className="font-display text-2xl md:text-4xl">{t("باقات جاهزة لمكان شغلك", "Ready bundles for your workplace")}</h2>
