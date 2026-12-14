@@ -27,6 +27,26 @@ export default async function SettingsPage() {
           />
         </Panel>
         <Panel>
+          <h2 className="text-lg font-bold">{t("بيانات الدفع بالتحويل", "Transfer payment details")}</h2>
+          <p className="mb-5 mt-1 text-sm text-moss">
+            {t(
+              "بتظهر للعميل في صفحة الطلب لما يختار الدفع بالتحويل. اتركها فاضية لو مش بتستخدمها.",
+              "Shown on the order page when the customer chooses to pay by transfer. Leave blank if you don't use it.",
+            )}
+          </p>
+          <SettingsForm
+            group="payment"
+            submitLabel={t("احفظ بيانات الدفع", "Save payment details")}
+            fields={[
+              { name: "payment_instapay", label: t("رقم أو اسم مستخدم إنستاباي", "InstaPay number or handle"), dir: "ltr", value: s.paymentInstapay, hint: t("مثل 01012345678 أو @username", "e.g. 01012345678 or @username") },
+              { name: "payment_vodafone", label: t("رقم فودافون كاش", "Vodafone Cash number"), dir: "ltr", value: s.paymentVodafone, type: "tel" },
+              { name: "payment_bank_name", label: t("اسم البنك", "Bank name"), dir: "rtl", value: s.paymentBankName },
+              { name: "payment_bank_account", label: t("رقم الحساب", "Account number"), dir: "ltr", value: s.paymentBankAccount },
+              { name: "payment_bank_iban", label: t("IBAN (اختياري)", "IBAN (optional)"), dir: "ltr", value: s.paymentBankIban },
+            ]}
+          />
+        </Panel>
+        <Panel>
           <h2 className="mb-5 text-lg font-bold">{t("كلمة السر", "Password")}</h2>
           <PasswordForm />
         </Panel>

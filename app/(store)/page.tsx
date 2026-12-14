@@ -20,7 +20,7 @@ export default async function HomePage() {
   ]);
   const work = portfolio.enabled ? portfolio.projects.filter((p) => p.images.length > 0) : [];
   const business = bundles.filter((b) => b.service === "business");
-  const trees = catalog.filter((c) => PLANTING_KINDS.includes(c.kind) && c.price !== null);
+  const trees = catalog.filter((c) => PLANTING_KINDS.includes(c.kind) && c.price !== null && c.price > 0);
   const showcase = [...business].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || a.sortOrder - b.sortOrder).slice(0, 3);
   const minZone = zones.length ? Math.min(...zones.map((z) => z.fee)) : null;
 
@@ -41,8 +41,8 @@ export default async function HomePage() {
             </h1>
             <p className="mt-6 max-w-xl text-base leading-8 text-white/85 md:text-lg">
               {t(
-                "باقات نباتات بسعر ثابت للشركات والعيادات والمحلات، وزراعة حدائق وأراضي بالشجر المثمر وشجر الزينة. سعر التوصيل والزراعة قدامك قبل ما تطلب.",
-                "Fixed-price plant bundles for offices, clinics and shops, plus garden and land planting with fruit and ornamental trees. You see delivery and planting costs before you order.",
+                "باقات نباتات بسعر ثابت للشركات والعيادات والمحلات، وزراعة حدائق وأراضي بالشجر المثمر وشجر الزينة. حدد مساحتك وابعت طلبك وهنكلمك.",
+                "Fixed-price plant bundles for offices, clinics and shops, plus garden and land planting with fruit and ornamental trees. Enter your area, send your request, and we'll call you.",
               )}
             </p>
           </div>

@@ -21,10 +21,20 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
 
   const cancelled = order.status === "cancelled";
   const step = FLOW.indexOf(order.status);
-  const wa = whatsappLink(
-    settings.whatsapp,
-    t(`أهلًا جنان، ده طلبي رقم ${order.code}.`, `Hello Genaan, this is my order ${order.code}.`),
+  const isTransfer = order.paymentMethod === "transfer";
+
+  const waFollowUpText = t(
+    `أهلًا جنان، ده طلبي رقم ${order.code}. هبعت إثبات التحويل.`,
+    `Hello Genaan, this is my order ${order.code}. I'll attach the transfer receipt.`,
   );
+  const waTrackText = t(
+    `أهلًا جنان، ده طلبي رقم ${order.code}.`,
+    `Hello Genaan, this is my order ${order.code}.`,
+  );
+  const wa = whatsappLink(settings.whatsapp, isTransfer ? waFollowUpText : waTrackText);
+
+  const hasPaymentDetails =
+    settings.paymentInstapay || settings.paymentVodafone || settings.paymentBankAccount;
 
   return (
     <div className="container-page max-w-4xl py-10 md:py-14">
@@ -52,10 +62,61 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-light mt-6">
             <WhatsAppIcon size={18} />
-            {t("كلمنا على واتساب", "Message us on WhatsApp")}
+            {isTransfer
+              ? t("ابعت إثبات التحويل على واتساب", "Send transfer receipt on WhatsApp")
+              : t("كلمنا على واتساب", "Message us on WhatsApp")}
           </a>
         )}
       </div>
+
+      {/* Transfer payment instructions */}
+      {isTransfer && hasPaymentDetails && (
+        <div className="mt-6 rounded-[var(--radius-panel)] border border-harvest bg-harvest-soft/40 p-6">
+          <h2 className="text-lg font-bold">{t("بيانات التحويل", "Transfer details")}</h2>
+          <p className="mt-1 mb-4 text-sm text-moss">
+            {t(
+              "حوّل الإجمالي وابعت صورة إثبات التحويل على واتساب برقم طلبك.",
+              "Transfer the total amount and send a screenshot of the receipt on WhatsApp with your order number.",
+            )}
+          </p>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            {settings.paymentInstapay && (
+              <div className="rounded-xl border border-line bg-white p-3">
+                <dt className="font-semibold text-moss">{t("إنستاباي", "InstaPay")}</dt>
+                <dd className="num mt-1 text-base font-bold" dir="ltr">{settings.paymentInstapay}</dd>
+              </div>
+            )}
+            {settings.paymentVodafone && (
+              <div className="rounded-xl border border-line bg-white p-3">
+                <dt className="font-semibold text-moss">{t("فودافون كاش", "Vodafone Cash")}</dt>
+                <dd className="num mt-1 text-base font-bold" dir="ltr">{settings.paymentVodafone}</dd>
+              </div>
+            )}
+            {settings.paymentBankAccount && (
+              <div className={`rounded-xl border border-line bg-white p-3 ${settings.paymentBankIban ? "" : "sm:col-span-2"}`}>
+                <dt className="font-semibold text-moss">
+                  {settings.paymentBankName
+                    ? `${t("حساب بنك", "Bank account")} — ${settings.paymentBankName}`
+                    : t("حساب بنكي", "Bank account")}
+                </dt>
+                <dd className="num mt-1 text-base font-bold" dir="ltr">{settings.paymentBankAccount}</dd>
+              </div>
+            )}
+            {settings.paymentBankIban && (
+              <div className="rounded-xl border border-line bg-white p-3">
+                <dt className="font-semibold text-moss">IBAN</dt>
+                <dd className="num mt-1 text-base font-bold" dir="ltr">{settings.paymentBankIban}</dd>
+              </div>
+            )}
+          </dl>
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-harvest mt-5 w-full sm:w-auto">
+              <WhatsAppIcon size={18} />
+              {t("إرفاق إثبات التحويل على واتساب", "Attach transfer receipt on WhatsApp")}
+            </a>
+          )}
+        </div>
+      )}
 
       {!cancelled && (
         <ol className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label={t("حالة الطلب", "Order progress")}>
@@ -119,7 +180,14 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
             {order.preferredDate && (
               <div><dt className="text-moss">{t("الميعاد المفضل", "Preferred date")}</dt><dd className="font-semibold">{formatDate(new Date(order.preferredDate), lang)}</dd></div>
             )}
-            <div><dt className="text-moss">{t("الدفع", "Payment")}</dt><dd className="font-semibold">{order.paymentMethod === "cod" ? t("كاش عند الاستلام", "Cash on delivery") : t("تحويل بعد التأكيد", "Transfer after confirmation")}</dd></div>
+            <div>
+              <dt className="text-moss">{t("الدفع", "Payment")}</dt>
+              <dd className="font-semibold">
+                {order.paymentMethod === "cod"
+                  ? t("كاش عند الاستلام", "Cash on delivery")
+                  : t("تحويل بعد التأكيد", "Transfer after confirmation")}
+              </dd>
+            </div>
             <div><dt className="text-moss">{t("تاريخ الطلب", "Ordered")}</dt><dd className="font-semibold">{formatDate(order.createdAt, lang, true)}</dd></div>
           </dl>
         </section>

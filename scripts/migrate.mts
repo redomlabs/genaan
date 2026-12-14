@@ -1,12 +1,14 @@
 import { mkdirSync } from "node:fs";
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
+import { Pool } from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-const url = process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "file:./data/genaan.db";
-if (url.startsWith("file:")) mkdirSync("data", { recursive: true });
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error("DATABASE_URL is not set. Configure it in .env.local for Supabase PostgreSQL.");
+}
 
-const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || undefined });
+const client = new Pool({ connectionString });
 await migrate(drizzle(client), { migrationsFolder: "drizzle" });
-console.log(`Migrations applied to ${url.startsWith("file:") ? url : new URL(url).host}`);
-client.close();
+console.log(`Migrations applied to ${new URL(connectionString).host}`);
+client.end();

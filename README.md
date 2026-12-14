@@ -10,9 +10,9 @@ Delivery fees (per delivery area) and planting fees (per tree, an optional per-o
 ## Stack
 
 - Next.js 16 (App Router, server actions, `proxy.ts`), React 19, Tailwind CSS 4
-- Own backend inside the Next.js app (no Supabase): Drizzle ORM on SQLite/libSQL
-  - Local development: a SQLite file at `data/genaan.db`
-  - Production: a [Turso](https://turso.tech) libSQL database (`DATABASE_URL=libsql://…` plus `DATABASE_AUTH_TOKEN`)
+- Own backend inside the Next.js app: Drizzle ORM on PostgreSQL (Supabase)
+  - Local development: a Supabase PostgreSQL database via `DATABASE_URL`
+  - Production: Supabase PostgreSQL (`DATABASE_URL` connection string)
 - Admin sign-in: scrypt password hashes and an HMAC-signed, httpOnly session cookie, checked against the database on every request. Changing a password signs out other sessions.
 - Dashboard photo uploads are resized to WebP in the browser, stored in the database and served from `/media/<id>` with immutable caching.
 
@@ -20,7 +20,7 @@ Delivery fees (per delivery area) and planting fees (per tree, an optional per-o
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill SESSION_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+cp .env.example .env.local   # then fill DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
 npm run db:setup             # creates tables and the starter catalogue, zones and admin
 npm run dev
 ```
@@ -37,16 +37,16 @@ Open http://localhost:3000 for the store and http://localhost:3000/admin for the
 
 The seed never overwrites existing rows, so it is safe to run again; prices and content changed in the dashboard are kept.
 
-## Deploying (Vercel + Turso)
+## Deploying (Vercel + Supabase)
 
-1. Create a Turso database and an auth token.
+1. Create a Supabase project and get the PostgreSQL connection string (`DATABASE_URL`) from Settings → Database.
 2. From your machine, run migrations and the seed against it:
    ```bash
-   DATABASE_URL=libsql://<db>.turso.io DATABASE_AUTH_TOKEN=<token> ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run db:setup
+   DATABASE_URL=<supabase-connection-string> ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run db:setup
    ```
-3. In Vercel, set `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `SESSION_SECRET` and `SITE_URL` (for example `https://www.genaan.shop`) for production and preview, then deploy.
+3. In Vercel, set `DATABASE_URL`, `SESSION_SECRET` and `SITE_URL` (for example `https://www.genaan.shop`) for production and preview, then deploy.
 
-Pick a Turso region close to the Vercel function region; pages query the database on each request so admin changes show up immediately.
+Pages query the database on each request so admin changes show up immediately.
 
 ## Where things live
 

@@ -1,21 +1,24 @@
-import { createClient, type Client } from "@libsql/client";
-import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { Pool } from "pg";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 
-export type Database = LibSQLDatabase<typeof schema>;
+export type Database = NodePgDatabase<typeof schema>;
 
-const globalForDb = globalThis as unknown as { genaanClient?: Client; genaanDb?: Database };
+const globalForDb = globalThis as unknown as { genaanPool?: Pool; genaanDb?: Database };
 
 export function connectionConfig() {
-  const url = process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "file:./data/genaan.db";
-  return { url, authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || undefined };
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is not set. Configure it in .env.local for Supabase PostgreSQL.");
+  }
+  return { connectionString };
 }
 
-/** One shared connection per server instance (and across dev hot reloads). */
+/** One shared connection pool per server instance (and across dev hot reloads). */
 export function getDb(): Database {
   if (!globalForDb.genaanDb) {
-    globalForDb.genaanClient = createClient(connectionConfig());
-    globalForDb.genaanDb = drizzle(globalForDb.genaanClient, { schema });
+    globalForDb.genaanPool = new Pool(connectionConfig());
+    globalForDb.genaanDb = drizzle(globalForDb.genaanPool, { schema });
   }
   return globalForDb.genaanDb;
 }

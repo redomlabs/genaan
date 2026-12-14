@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SeedsPage() {
   const [{ t }, catalog, settings] = await Promise.all([getT(), getCatalog(), getSettings()]);
-  const seeds = catalog.filter((c) => c.kind === "seed" && c.price !== null);
+  const seeds = catalog.filter((c) => c.kind === "seed" && c.price !== null && c.price > 0);
   return (
     <div className="container-page py-10 md:py-14">
       <h1 className="font-display max-w-3xl text-3xl leading-tight md:text-4xl">{t("بذور تزرعها بنفسك.", "Seeds to sow yourself.")}</h1>

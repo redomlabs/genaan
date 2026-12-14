@@ -2,20 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getBundles, getCatalog, getSettings } from "../../lib/data";
 import { getLang, getT } from "../../lib/i18n-server";
-import { formatMoney, pick } from "../../lib/format";
+import { pick } from "../../lib/format";
 import { PLANTING_KINDS } from "../../lib/types";
-import { BundleCard } from "../../components/store/BundleCard";
-import { TreeCatalog } from "../../components/store/TreeCatalog";
+import { bundleTreeCount } from "../../lib/pricing";
+import { PlantingRequest } from "../../components/store/PlantingRequest";
 import { RulerIcon, ShovelIcon, TruckIcon } from "../../components/icons";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   return {
-    title: pick(lang, "زراعة الحدائق والأراضي وأسعار الشجر", "Garden and land planting, tree prices"),
+    title: pick(lang, "زراعة الحدائق والأراضي", "Garden and land planting"),
     description: pick(
       lang,
-      "شجر مثمر وشجر زينة بالسعر للشجرة، وباقات زراعة حسب مساحة الحديقة أو الأرض، مع التوصيل والزراعة.",
-      "Fruit and ornamental trees priced per tree, and planting bundles sized to your garden or land, with delivery and planting.",
+      "حدد مساحة أرضك، شوف الشجر المناسب للزراعة، وابعت طلب وهنكلمك نحدد الأسعار بعد المعاينة.",
+      "Enter your area, see the trees that suit it, and send a request. We'll call you to price it after a site visit.",
     ),
   };
 }
@@ -27,7 +27,26 @@ export default async function PlantingPage() {
     getCatalog(),
     getSettings(),
   ]);
-  const trees = catalog.filter((c) => PLANTING_KINDS.includes(c.kind) && c.price !== null);
+  const trees = catalog
+    .filter((c) => PLANTING_KINDS.includes(c.kind))
+    .map((c) => ({
+      id: c.id,
+      nameAr: c.nameAr,
+      nameEn: c.nameEn,
+      sizeAr: c.sizeAr,
+      sizeEn: c.sizeEn,
+      imageUrl: c.imageUrl,
+      areaPerUnit: c.areaPerUnit,
+    }));
+  const bundleOptions = bundles.map((b) => ({
+    id: b.id,
+    nameAr: b.nameAr,
+    nameEn: b.nameEn,
+    descriptionAr: b.descriptionAr,
+    descriptionEn: b.descriptionEn,
+    imageUrl: b.imageUrl,
+    treeCount: bundleTreeCount(b),
+  }));
 
   return (
     <>
@@ -37,8 +56,8 @@ export default async function PlantingPage() {
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-8 text-moss md:text-lg">
           {t(
-            "شجر مثمر وشجر زينة من المشتل لحد الجورة. اختار باقة على قد مساحة أرضك، أو اشتري الشجر بالعدد، وإحنا نوصّل ونزرع.",
-            "Fruit and ornamental trees from our nursery to the planting pit. Choose a bundle sized to your land, or buy trees by number, and we deliver and plant them.",
+            "حدد مساحة أرضك، وهنوريك الشجر المناسب لها. الأسعار بنحددها معاك بعد المعاينة، والطلب بيوصلك لفريقنا وهنكلمك.",
+            "Start with your area and we'll show the trees that suit it. Prices are agreed with you after a site visit; your request goes straight to our team and we'll call you.",
           )}
         </p>
         <ul className="mt-8 grid gap-4 text-sm sm:grid-cols-3">
@@ -48,54 +67,20 @@ export default async function PlantingPage() {
           </li>
           <li className="flex items-start gap-3">
             <ShovelIcon className="mt-0.5 shrink-0 text-harvest-deep" />
-            <span className="num">
-              {t(`الزراعة من ${formatMoney(settings.plantingFeePerTree, lang)} للشجرة`, `Planting from ${formatMoney(settings.plantingFeePerTree, lang)} a tree`)}
-            </span>
+            <span>{t("الأسعار بعد المعاينة، بنراجعها معاك قبل أي تنفيذ", "Prices come after the visit and are agreed with you before any work")}</span>
           </li>
           <li className="flex items-start gap-3">
             <TruckIcon className="mt-0.5 shrink-0 text-harvest-deep" />
-            <span>{t("التوصيل للطلب كله حسب منطقتك", "One delivery fee for the order, by area")}</span>
+            <span>{t("التوصيل والزراعة من المشتل لحد الجورة", "Delivery and planting from our nursery to the pit")}</span>
           </li>
         </ul>
       </header>
 
-      {bundles.length > 0 && (
-        <>
-          <section className="container-page pb-16" aria-labelledby="planting-bundles">
-            <h2 id="planting-bundles" className="text-2xl font-bold md:text-3xl">
-              {t("باقات الزراعة", "Planting bundles")}
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-moss">
-              {t(
-                "عدد الشجر في كل باقة محسوب على المسافات المناسبة لكل نوع. سعر الباقة أقل من شراء نفس الشجر بالقطعة.",
-                "Tree counts follow the right spacing for each kind. Each bundle costs less than buying the same trees one by one.",
-              )}
-            </p>
-            <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {bundles.map((b) => (
-                <BundleCard key={b.id} bundle={b} lang={lang} settings={settings} catalog={catalog} />
-              ))}
-            </div>
-          </section>
-        </>
-      )}
-
-      <section id="trees" className="scroll-mt-20 border-t border-line-soft bg-white py-16" aria-labelledby="trees-heading">
-        <div className="container-page">
-          <h2 id="trees-heading" className="font-display text-2xl md:text-4xl">
-            {t("كتالوج الشجر", "Tree catalogue")}
-          </h2>
-          <p className="mt-3 mb-8 max-w-2xl text-sm leading-7 text-moss">
-            {t(
-              "السعر للشجرة الواحدة بالحجم المكتوب. علّم على «ازرعها لي» لو عايزنا نزرعها، ورسوم الزراعة بتظهر تحت كل نوع.",
-              "Prices are per tree at the size shown. Tick “Plant it for me” if you want us to plant it; each tree shows its planting fee.",
-            )}
-          </p>
-          <TreeCatalog trees={trees} defaultPlantingFee={settings.plantingFeePerTree} />
-        </div>
+      <section className="container-page pb-16">
+        <PlantingRequest trees={trees} bundles={bundleOptions} whatsapp={settings.whatsapp} />
       </section>
 
-      <section className="container-page py-16">
+      <section className="container-page pb-20">
         <div className="rounded-[var(--radius-panel)] bg-harvest-soft p-8 md:p-12">
           <h2 className="text-2xl font-bold md:text-3xl">{t("أرض أكبر من فدان؟", "More than a feddan?")}</h2>
           <p className="mt-3 max-w-xl text-sm leading-7 text-moss">

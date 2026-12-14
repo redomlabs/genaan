@@ -1,28 +1,27 @@
 import { sql } from "drizzle-orm";
 import {
-  blob,
+  boolean,
   index,
   integer,
+  jsonb,
+  pgTable,
   primaryKey,
   real,
-  sqliteTable,
+  serial,
   text,
-} from "drizzle-orm/sqlite-core";
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 const createdAt = () =>
-  integer("created_at", { mode: "timestamp_ms" })
-    .notNull()
-    .default(sql`(unixepoch() * 1000)`);
+  timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
-  integer("updated_at", { mode: "timestamp_ms" })
-    .notNull()
-    .default(sql`(unixepoch() * 1000)`);
+  timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 
 /** Plants and trees. Indoor plants and palms make up business bundles; fruit and ornamental trees are sold for planting. */
-export const catalogItems = sqliteTable(
+export const catalogItems = pgTable(
   "catalog_items",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     slug: text("slug").notNull().unique(),
     kind: text("kind", { enum: ["indoor", "palm", "fruit", "ornamental", "seed"] }).notNull(),
     nameAr: text("name_ar").notNull(),
@@ -38,7 +37,7 @@ export const catalogItems = sqliteTable(
     plantingFee: integer("planting_fee"),
     /** Square metres one tree needs, used to estimate tree counts from an area. */
     areaPerUnit: real("area_per_unit"),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -46,10 +45,10 @@ export const catalogItems = sqliteTable(
   (t) => [index("catalog_items_kind").on(t.kind, t.isActive, t.sortOrder)],
 );
 
-export const bundles = sqliteTable(
+export const bundles = pgTable(
   "bundles",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     slug: text("slug").notNull().unique(),
     service: text("service", { enum: ["business", "planting"] }).notNull(),
     nameAr: text("name_ar").notNull(),
@@ -62,11 +61,11 @@ export const bundles = sqliteTable(
     areaMin: integer("area_min").notNull().default(0),
     areaMax: integer("area_max").notNull().default(0),
     /** Who the bundle suits: business types or land types. */
-    audiences: text("audiences", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
-    extrasAr: text("extras_ar", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
-    extrasEn: text("extras_en", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
-    isFeatured: integer("is_featured", { mode: "boolean" }).notNull().default(false),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    audiences: jsonb("audiences").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    extrasAr: jsonb("extras_ar").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    extrasEn: jsonb("extras_en").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    isFeatured: boolean("is_featured").notNull().default(false),
+    isActive: boolean("is_active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -74,7 +73,7 @@ export const bundles = sqliteTable(
   (t) => [index("bundles_service").on(t.service, t.isActive, t.sortOrder)],
 );
 
-export const bundleItems = sqliteTable(
+export const bundleItems = pgTable(
   "bundle_items",
   {
     bundleId: integer("bundle_id")
@@ -88,24 +87,24 @@ export const bundleItems = sqliteTable(
   (t) => [primaryKey({ columns: [t.bundleId, t.itemId] })],
 );
 
-export const deliveryZones = sqliteTable("delivery_zones", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const deliveryZones = pgTable("delivery_zones", {
+  id: serial("id").primaryKey(),
   nameAr: text("name_ar").notNull(),
   nameEn: text("name_en").notNull(),
   fee: integer("fee").notNull(),
-  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+  isActive: boolean("is_active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-export const settings = sqliteTable("settings", {
+export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
 
-export const orders = sqliteTable(
+export const orders = pgTable(
   "orders",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     /** Unguessable token used in the customer's order link. */
     token: text("token").notNull().unique(),
     /** Short reference the customer reads out on the phone. */
@@ -139,8 +138,8 @@ export const orders = sqliteTable(
 
 export type OrderLineContent = { nameAr: string; nameEn: string; quantity: number };
 
-export const orderLines = sqliteTable("order_lines", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const orderLines = pgTable("order_lines", {
+  id: serial("id").primaryKey(),
   orderId: integer("order_id")
     .notNull()
     .references(() => orders.id, { onDelete: "cascade" }),
@@ -150,14 +149,14 @@ export const orderLines = sqliteTable("order_lines", {
   nameEn: text("name_en").notNull(),
   unitPrice: integer("unit_price").notNull(),
   quantity: integer("quantity").notNull(),
-  withPlanting: integer("with_planting", { mode: "boolean" }).notNull(),
+  withPlanting: boolean("with_planting").notNull(),
   plantingFee: integer("planting_fee").notNull(),
   lineTotal: integer("line_total").notNull(),
-  contents: text("contents", { mode: "json" }).$type<OrderLineContent[]>().notNull().default(sql`'[]'`),
+  contents: jsonb("contents").$type<OrderLineContent[]>().notNull().default(sql`'[]'::jsonb`),
 });
 
-export const enquiries = sqliteTable("enquiries", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const enquiries = pgTable("enquiries", {
+  id: serial("id").primaryKey(),
   topic: text("topic", { enum: ["business", "planting", "other"] }).notNull(),
   name: text("name").notNull(),
   phone: text("phone").notNull(),
@@ -168,8 +167,8 @@ export const enquiries = sqliteTable("enquiries", {
   createdAt: createdAt(),
 });
 
-export const admins = sqliteTable("admins", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const admins = pgTable("admins", {
+  id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
@@ -178,17 +177,18 @@ export const admins = sqliteTable("admins", {
   createdAt: createdAt(),
 });
 
-export const media = sqliteTable("media", {
+export const media = pgTable("media", {
   id: text("id").primaryKey(),
   mime: text("mime").notNull(),
   size: integer("size").notNull(),
-  data: blob("data", { mode: "buffer" }).notNull(),
+  /** Base64-encoded image data (stored as text since pg-core has no bytea in this drizzle version). */
+  data: text("data").notNull(),
   createdAt: createdAt(),
 });
 
 /** Past work shown on the landing page when the admin turns the section on. */
-export const projects = sqliteTable("projects", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const projects = pgTable("projects", {
+  id: serial("id").primaryKey(),
   service: text("service", { enum: ["business", "planting"] }).notNull(),
   titleAr: text("title_ar").notNull(),
   titleEn: text("title_en").notNull(),
@@ -196,8 +196,8 @@ export const projects = sqliteTable("projects", {
   clientEn: text("client_en").notNull().default(""),
   descriptionAr: text("description_ar").notNull().default(""),
   descriptionEn: text("description_en").notNull().default(""),
-  images: text("images", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
-  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+  images: jsonb("images").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  isActive: boolean("is_active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: createdAt(),
 });

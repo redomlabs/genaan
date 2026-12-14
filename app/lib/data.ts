@@ -14,6 +14,11 @@ export const SETTING_DEFAULTS: Record<string, string> = {
   planting_fee_per_tree: "50",
   planting_visit_fee: "0",
   free_delivery_threshold: "0",
+  payment_instapay: "",
+  payment_vodafone: "",
+  payment_bank_name: "",
+  payment_bank_account: "",
+  payment_bank_iban: "",
 };
 
 function toInt(value: string | undefined, fallback = 0): number {
@@ -35,6 +40,11 @@ export const getSettings = cache(async (): Promise<StoreSettings> => {
     plantingFeePerTree: toInt(v.planting_fee_per_tree, 50),
     plantingVisitFee: toInt(v.planting_visit_fee),
     freeDeliveryThreshold: toInt(v.free_delivery_threshold),
+    paymentInstapay: v.payment_instapay,
+    paymentVodafone: v.payment_vodafone,
+    paymentBankName: v.payment_bank_name,
+    paymentBankAccount: v.payment_bank_account,
+    paymentBankIban: v.payment_bank_iban,
   };
 });
 

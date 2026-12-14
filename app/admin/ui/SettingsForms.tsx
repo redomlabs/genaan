@@ -80,7 +80,7 @@ export function ZoneRow({ zone }: { zone: DeliveryZone | null }) {
 
 type Field = { name: string; label: string; type?: string; dir?: "ltr" | "rtl"; hint?: string; value: string; wide?: boolean };
 
-export function SettingsForm({ group, fields, submitLabel }: { group: "fees" | "contact"; fields: Field[]; submitLabel: string }) {
+export function SettingsForm({ group, fields, submitLabel }: { group: "fees" | "contact" | "payment"; fields: Field[]; submitLabel: string }) {
   const { t } = useLang();
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveSettings, {});
   return (

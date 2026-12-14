@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBundleBySlug, getCatalog, getSettings } from "../../../lib/data";
+import { getBundleBySlug } from "../../../lib/data";
 import { getLang, getT } from "../../../lib/i18n-server";
 import { formatAreaRange, formatMoney, formatNumber, pick } from "../../../lib/format";
-import { bundlePlantingFee, bundleTreeCount, treePlantingFee } from "../../../lib/pricing";
+import { bundleTreeCount } from "../../../lib/pricing";
 import { BUSINESS_AUDIENCES, KIND_LABELS, PLANTING_AUDIENCES } from "../../../lib/types";
 import { AddWithOptions } from "../../../components/store/AddToCart";
-import { bundleSeparateValue } from "../../../components/store/BundleCard";
 import { Thumb } from "../../../components/store/Thumb";
 import { CheckIcon } from "../../../components/icons";
 
@@ -26,18 +25,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BundlePage({ params }: Props) {
   const { slug } = await params;
-  const [{ t, lang }, bundle, settings, catalog] = await Promise.all([
-    getT(),
-    getBundleBySlug(slug),
-    getSettings(),
-    getCatalog(),
-  ]);
+  const [{ t, lang }, bundle] = await Promise.all([getT(), getBundleBySlug(slug)]);
   if (!bundle) notFound();
 
   const planting = bundle.service === "planting";
   const count = bundleTreeCount(bundle);
-  const plantingFee = planting ? bundlePlantingFee(bundle, settings) : null;
-  const separate = planting ? bundleSeparateValue(bundle, catalog) : null;
+  /** Planting bundles and unpriced bundles are quoted after a site visit. */
+  const requestBased = planting || bundle.price <= 0;
   const audiences = (planting ? PLANTING_AUDIENCES : BUSINESS_AUDIENCES).filter((a) => bundle.audiences.includes(a.value));
   const name = pick(lang, bundle.nameAr, bundle.nameEn);
   const extras = lang === "ar" ? bundle.extrasAr : bundle.extrasEn;
@@ -81,37 +75,41 @@ export default async function BundlePage({ params }: Props) {
           </dl>
 
           <div className="mt-6">
-            <p className="num text-4xl font-bold">{formatMoney(bundle.price, lang)}</p>
-            {separate !== null && separate > bundle.price && (
-              <p className="num mt-1 text-sm text-moss">
-                {t(
-                  `لو اشتريت نفس الشجر بالقطعة: ${formatMoney(separate, lang)}. بتوفر ${formatMoney(separate - bundle.price, lang)}.`,
-                  `The same trees bought separately: ${formatMoney(separate, lang)}. You save ${formatMoney(separate - bundle.price, lang)}.`,
-                )}
-              </p>
+            {requestBased ? (
+              <p className="text-2xl font-bold text-harvest-deep">{t("السعر بعد المعاينة", "Priced after the site visit")}</p>
+            ) : (
+              <p className="num text-4xl font-bold">{formatMoney(bundle.price, lang)}</p>
             )}
             <p className="mt-2 text-sm leading-6 text-moss">
-              {planting
+              {requestBased
                 ? t(
-                    `التوصيل حسب منطقتك. زراعة شجر الباقة ${formatMoney(plantingFee ?? 0, lang)} لو اخترت الزراعة في الطلب.`,
-                    `Delivery is priced by area. Planting this bundle costs ${formatMoney(plantingFee ?? 0, lang)} if you choose planting for the order.`,
+                    "ابعت طلبك وهنكلمك نحدد السعر بعد معاينة المكان، والمواعيد حسب الاتفاق.",
+                    "Send your request and we'll price it after seeing the site. Timing is agreed with you.",
                   )
-                : t("الأصص والتوزيع في المكان مشمولين. التوصيل حسب منطقتك.", "Pots and placement on site are included. Delivery is priced by area.")}
+                : planting
+                  ? t("التوصيل حسب منطقتك.", "Delivery is priced by area.")
+                  : t("الأصص والتوزيع في المكان مشمولين. التوصيل حسب منطقتك.", "Pots and placement on site are included. Delivery is priced by area.")}
             </p>
           </div>
 
           <div className="mt-6 max-w-md">
-            <AddWithOptions
-              product={{
-                type: "bundle",
-                id: bundle.id,
-                nameAr: bundle.nameAr,
-                nameEn: bundle.nameEn,
-                imageUrl: bundle.imageUrl,
-                price: bundle.price,
-                service: bundle.service,
-              }}
-            />
+            {requestBased ? (
+              <Link href={planting ? "/planting" : "/contact?topic=business"} className={`btn ${planting ? "btn-harvest" : "btn-primary"}`}>
+                {planting ? t("اطلب زراعة", "Request planting") : t("اطلب عرض سعر", "Request a quote")}
+              </Link>
+            ) : (
+              <AddWithOptions
+                product={{
+                  type: "bundle",
+                  id: bundle.id,
+                  nameAr: bundle.nameAr,
+                  nameEn: bundle.nameEn,
+                  imageUrl: bundle.imageUrl,
+                  price: bundle.price,
+                  service: bundle.service,
+                }}
+              />
+            )}
           </div>
 
           {extras.length > 0 && (
@@ -143,22 +141,14 @@ export default async function BundlePage({ params }: Props) {
               <div className="p-3">
                 <p className="font-semibold leading-6">{pick(lang, item.nameAr, item.nameEn)}</p>
                 <p className="text-xs text-moss">{pick(lang, KIND_LABELS[item.kind].ar, KIND_LABELS[item.kind].en)}</p>
-                {planting && (
-                  <p className="num mt-1 text-xs text-moss">
-                    {t(
-                      `زراعة ${formatMoney(treePlantingFee(item.plantingFee, settings), lang)} للشجرة`,
-                      `Planting ${formatMoney(treePlantingFee(item.plantingFee, settings), lang)} each`,
-                    )}
-                  </p>
-                )}
               </div>
             </li>
           ))}
         </ul>
         <p className="mt-6 max-w-3xl text-xs leading-6 text-moss">
           {t(
-            "الصور للتوضيح. لو صنف مش متاح وقت التنفيذ بنقترح بديل بنفس الحجم والسعر وناخد موافقتك.",
-            "Photos are illustrative. If a variety is out of stock we suggest an equivalent of the same size and price and ask you first.",
+            "الصور للتوضيح. لو صنف مش متاح وقت التنفيذ بنقترح بديل بنفس الحجم وناخد موافقتك.",
+            "Photos are illustrative. If a variety is out of stock we suggest an equivalent of the same size and ask you first.",
           )}
         </p>
       </section>

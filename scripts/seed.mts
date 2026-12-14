@@ -1,13 +1,12 @@
-import { createClient } from "@libsql/client";
+import { Pool } from "pg";
 import { count, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/libsql";
+import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "../app/lib/db/schema";
 import { SEED_BUNDLES, SEED_ITEMS, SEED_PACKETS, SEED_SETTINGS, SEED_ZONES } from "./seed-data";
 import { upsertAdminFromEnv } from "./admin-lib";
 
-const client = createClient({
-  url: process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "file:./data/genaan.db",
-  authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || undefined,
+const client = new Pool({
+  connectionString: process.env.DATABASE_URL,
 });
 const db = drizzle(client, { schema });
 
@@ -19,9 +18,15 @@ if (items === 0) {
   console.log(`Added ${SEED_ITEMS.length} plants and trees`);
 }
 
-const [{ seeds }] = await db.select({ seeds: count() }).from(schema.catalogItems).where(eq(schema.catalogItems.kind, "seed"));
+const [{ seeds }] = await db
+  .select({ seeds: count() })
+  .from(schema.catalogItems)
+  .where(eq(schema.catalogItems.kind, "seed"));
 if (seeds === 0) {
-  await db.insert(schema.catalogItems).values(SEED_PACKETS.map((item, index) => ({ ...item, sortOrder: 100 + index }))).onConflictDoNothing();
+  await db
+    .insert(schema.catalogItems)
+    .values(SEED_PACKETS.map((item, index) => ({ ...item, sortOrder: 100 + index })))
+    .onConflictDoNothing();
   console.log(`Added ${SEED_PACKETS.length} seed packets`);
 }
 
@@ -39,7 +44,7 @@ if (bundles === 0) {
       if (!itemId) throw new Error(`Bundle ${bundle.slug} uses unknown item ${slug}`);
       return { bundleId: row.id, itemId, quantity };
     });
-    await db.insert(schema.bundleItems).values(lines);
+    if (lines.length > 0) await db.insert(schema.bundleItems).values(lines);
   }
   console.log(`Added ${SEED_BUNDLES.length} bundles`);
 }
@@ -56,4 +61,4 @@ for (const [key, value] of Object.entries(SEED_SETTINGS)) {
 }
 
 await upsertAdminFromEnv(db, { resetPassword: false });
-client.close();
+client.end();

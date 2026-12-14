@@ -69,10 +69,10 @@ export function computeQuote(
   zone: DeliveryZone | null,
   settings: FeeSettings,
 ): Quote {
-  const bundles = new Map(catalog.bundles.filter((b) => b.isActive).map((b) => [b.id, b]));
+  const bundles = new Map(catalog.bundles.filter((b) => b.isActive && b.service === "business" && b.price > 0).map((b) => [b.id, b]));
   const items = new Map(
     catalog.items
-      .filter((i) => i.isActive && i.price !== null && SELLABLE_KINDS.includes(i.kind))
+      .filter((i) => i.isActive && i.price !== null && i.price > 0 && SELLABLE_KINDS.includes(i.kind))
       .map((i) => [i.id, i]),
   );
   const lines: PricedLine[] = [];

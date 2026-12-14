@@ -11,7 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     .where(eq(schema.media.id, id))
     .limit(1);
   if (!file) return new Response("Not found", { status: 404 });
-  return new Response(new Uint8Array(file.data), {
+  return new Response(Buffer.from(file.data, "base64"), {
     headers: {
       "Content-Type": file.mime,
       "Cache-Control": "public, max-age=31536000, immutable",

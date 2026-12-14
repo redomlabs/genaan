@@ -88,11 +88,17 @@ export function TreeCatalog({
                   )}
                   <div className="mt-auto pt-4">
                     <div className="mb-3 flex items-baseline justify-between gap-2">
-                      <p className="num text-lg font-bold">
-                        {formatMoney(item.price ?? 0, lang)}
-                        <span className="text-xs font-normal text-moss"> {isTrees ? t("للشجرة", "each") : t("للباكت", "a packet")}</span>
-                      </p>
-                      {plantable && (
+                      {item.price !== null && item.price > 0 ? (
+                        <p className="num text-lg font-bold">
+                          {formatMoney(item.price, lang)}
+                          <span className="text-xs font-normal text-moss"> {isTrees ? t("للشجرة", "each") : t("للباكت", "a packet")}</span>
+                        </p>
+                      ) : (
+                        <p className="text-sm font-bold text-harvest-deep">
+                          {t("السعر بالطلب", "Price on request")}
+                        </p>
+                      )}
+                      {plantable && item.price !== null && item.price > 0 && (
                         <p className="num text-xs text-moss">
                           {t(`زراعة ${formatMoney(item.plantingFee ?? defaultPlantingFee, lang)}`, `Planting ${formatMoney(item.plantingFee ?? defaultPlantingFee, lang)}`)}
                         </p>
@@ -105,18 +111,27 @@ export function TreeCatalog({
                           : t("المساحة أصغر من مسافة شجرة واحدة", "The area is smaller than one tree's spacing")}
                       </p>
                     )}
-                    <AddWithOptions
-                      plantable={plantable}
-                      product={{
-                        type: "item",
-                        id: item.id,
-                        nameAr: item.nameAr,
-                        nameEn: item.nameEn,
-                        imageUrl: item.imageUrl,
-                        price: item.price ?? 0,
-                        service: "planting",
-                      }}
-                    />
+                    {item.price !== null && item.price > 0 ? (
+                      <AddWithOptions
+                        plantable={plantable}
+                        product={{
+                          type: "item",
+                          id: item.id,
+                          nameAr: item.nameAr,
+                          nameEn: item.nameEn,
+                          imageUrl: item.imageUrl,
+                          price: item.price,
+                          service: "planting",
+                        }}
+                      />
+                    ) : (
+                      <a
+                        href={`/contact?topic=planting`}
+                        className="btn btn-outline w-full text-sm"
+                      >
+                        {t("اطلب سعر", "Request a price")}
+                      </a>
+                    )}
                   </div>
                 </div>
               </li>

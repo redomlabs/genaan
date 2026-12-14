@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import type { LibSQLDatabase } from "drizzle-orm/libsql";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../app/lib/db/schema";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "../app/lib/password";
 
@@ -8,7 +8,7 @@ import { hashPassword, MIN_PASSWORD_LENGTH } from "../app/lib/password";
  * With resetPassword, an existing admin's password is replaced and their sessions end.
  */
 export async function upsertAdminFromEnv(
-  db: LibSQLDatabase<typeof schema>,
+  db: NodePgDatabase<typeof schema>,
   { resetPassword }: { resetPassword: boolean },
 ) {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();

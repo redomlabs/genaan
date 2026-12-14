@@ -78,6 +78,11 @@ export type StoreSettings = {
   plantingFeePerTree: number;
   plantingVisitFee: number;
   freeDeliveryThreshold: number;
+  paymentInstapay: string;
+  paymentVodafone: string;
+  paymentBankName: string;
+  paymentBankAccount: string;
+  paymentBankIban: string;
 };
 
 export type OrderStatus = "new" | "confirmed" | "scheduled" | "completed" | "cancelled";

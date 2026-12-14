@@ -8,8 +8,8 @@ const nextConfig: NextConfig = {
     // Dashboard image uploads are resized in the browser first; this leaves headroom.
     serverActions: { bodySizeLimit: "4mb" },
   },
-  // Native libSQL driver stays outside the server bundle.
-  serverExternalPackages: ["@libsql/client", "libsql"],
+  // Native pg driver stays outside the server bundle.
+  serverExternalPackages: ["pg"],
   async redirects() {
     return [
       { source: "/packages", destination: "/business", permanent: true },

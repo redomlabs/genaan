@@ -29,8 +29,10 @@ export function BundleCard({
 }) {
   const t = (ar: string, en: string) => pick(lang, ar, en);
   const planting = bundle.service === "planting";
+  /** Planting bundles and unpriced bundles are quoted after a site visit, never sold at a listed price. */
+  const requestBased = planting || bundle.price <= 0;
   const count = bundleTreeCount(bundle);
-  const separate = planting ? bundleSeparateValue(bundle, catalog) : null;
+  const separate = !requestBased && planting ? bundleSeparateValue(bundle, catalog) : null;
   const plantingFee = planting ? bundlePlantingFee(bundle, settings) : 0;
   const name = pick(lang, bundle.nameAr, bundle.nameEn);
   const faces = bundle.items.slice(0, 5);
@@ -85,30 +87,44 @@ export function BundleCard({
         </div>
 
         <div className="mt-auto pt-5">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="num text-2xl font-bold">{formatMoney(bundle.price, lang)}</span>
-            {separate !== null && separate > bundle.price && (
-              <span className="num text-sm text-moss line-through decoration-1">{formatMoney(separate, lang)}</span>
-            )}
-          </div>
+          {requestBased ? (
+            <p className="text-lg font-bold text-harvest-deep">
+              {t("السعر بعد المعاينة", "Priced after the site visit")}
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="num text-2xl font-bold">{formatMoney(bundle.price, lang)}</span>
+              {separate !== null && separate > bundle.price && (
+                <span className="num text-sm text-moss line-through decoration-1">{formatMoney(separate, lang)}</span>
+              )}
+            </div>
+          )}
           <p className="num mt-1 text-xs text-moss">
-            {planting
-              ? t(`+ زراعة ${formatMoney(plantingFee, lang)} لو اخترتها، والتوصيل حسب منطقتك`, `+ ${formatMoney(plantingFee, lang)} planting if you want it, delivery by area`)
-              : t("التوزيع في المكان مشمول، والتوصيل حسب منطقتك", "Placement included, delivery priced by area")}
+            {requestBased
+              ? t("ابعت طلبك وهنكلمك نحدد السعر بعد معاينة المكان", "Send your request and we'll price it after seeing the site")
+              : planting
+                ? t(`+ زراعة ${formatMoney(plantingFee, lang)} لو اخترتها، والتوصيل حسب منطقتك`, `+ ${formatMoney(plantingFee, lang)} planting if you want it, delivery by area`)
+                : t("التوزيع في المكان مشمول، والتوصيل حسب منطقتك", "Placement included, delivery priced by area")}
           </p>
           <div className="mt-4 flex gap-2">
-            <AddBundleButton
-              className="flex-1"
-              product={{
-                type: "bundle",
-                id: bundle.id,
-                nameAr: bundle.nameAr,
-                nameEn: bundle.nameEn,
-                imageUrl: bundle.imageUrl,
-                price: bundle.price,
-                service: bundle.service,
-              }}
-            />
+            {requestBased ? (
+              <Link href={planting ? "/planting" : "/contact?topic=business"} className="btn btn-harvest flex-1">
+                {planting ? t("اطلب زراعة", "Request planting") : t("اطلب عرض سعر", "Request a quote")}
+              </Link>
+            ) : (
+              <AddBundleButton
+                className="flex-1"
+                product={{
+                  type: "bundle",
+                  id: bundle.id,
+                  nameAr: bundle.nameAr,
+                  nameEn: bundle.nameEn,
+                  imageUrl: bundle.imageUrl,
+                  price: bundle.price,
+                  service: bundle.service,
+                }}
+              />
+            )}
             <Link href={`/bundles/${bundle.slug}`} className="btn btn-outline" aria-label={t(`تفاصيل ${name}`, `${name} details`)}>
               {t("التفاصيل", "Details")}
             </Link>

@@ -126,7 +126,11 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
       return { ok: true, token };
     } catch (error) {
       // A duplicate order code is the only expected conflict; try another code.
-      if (!String(error).includes("UNIQUE") || attempt === 3) throw error;
+      // PostgreSQL reports unique violations as "duplicate key value violates unique constraint".
+      const isDuplicate =
+        String(error).includes("UNIQUE") ||
+        String(error).includes("duplicate key");
+      if (!isDuplicate || attempt === 3) throw error;
     }
   }
   return { ok: false, errors: { form: msg("تعذر حفظ الطلب. جرّب تاني.", "The order could not be saved. Try again.") } };
@@ -218,4 +222,83 @@ export async function getMyOrders(tokens: string[]): Promise<OrderSummary[]> {
     createdAt: o.createdAt.getTime(),
     items: lines.filter((l) => l.orderId === o.id).map(({ nameAr, nameEn, quantity }) => ({ nameAr, nameEn, quantity })),
   }));
+}
+
+// ─── Planting requests (area → tree selection → contact) ─────────────────────
+
+export type PlantingRequestInput = {
+  name: string;
+  phone: string;
+  city: string;
+  notes: string;
+  /** Area in square metres, chosen by the customer on the planting page. */
+  area: number;
+  /** Optional tree selections: catalog item id and quantity. */
+  trees: { id: number; quantity: number }[];
+  /** Optional planting bundle ids. */
+  bundles: number[];
+  website?: string;
+  lang: Lang;
+};
+
+export type PlantingRequestResult = {
+  ok?: boolean;
+  errors?: Partial<Record<"name" | "phone" | "area" | "form", string>>;
+};
+
+/** Sends a planting request to the dashboard. Prices are confirmed with the customer after a site visit. */
+export async function submitPlantingRequest(input: PlantingRequestInput): Promise<PlantingRequestResult> {
+  const ar = input?.lang !== "en";
+  const msg = (a: string, e: string) => (ar ? a : e);
+  const errors: PlantingRequestResult["errors"] = {};
+
+  if (input?.website) return { errors: { form: msg("تعذر إرسال الطلب.", "The request could not be sent.") } };
+
+  const name = String(input?.name ?? "").trim();
+  const phone = normalizePhone(String(input?.phone ?? ""));
+  const city = String(input?.city ?? "").trim().slice(0, 80);
+  const notes = String(input?.notes ?? "").trim().slice(0, 1000);
+  const area = Math.round(Number(input?.area));
+
+  if (name.length < 2 || name.length > 80) errors.name = msg("اكتب الاسم (حرفين على الأقل).", "Enter your name (at least 2 characters).");
+  if (!phone) errors.phone = msg("اكتب رقم موبايل صحيح، مثل 01012345678.", "Enter a valid mobile number, e.g. 01012345678.");
+  if (!Number.isFinite(area) || area <= 0) errors.area = msg("اكتب مساحة الأرض الأول.", "Enter your area first.");
+  if (notes.length > 1000) errors.form = msg("الملاحظات أطول من ١٠٠٠ حرف.", "Notes must be under 1000 characters.");
+  if (Object.keys(errors).length) return { errors };
+
+  // Resolve names from the database so client-sent labels are never trusted.
+  const [catalog, bundles] = await Promise.all([getCatalog(), getBundles("planting")]);
+  const treeById = new Map(catalog.filter((c) => c.kind === "fruit" || c.kind === "ornamental").map((c) => [c.id, c]));
+  const bundleById = new Map(bundles.map((b) => [b.id, b]));
+
+  const treeLines = (Array.isArray(input?.trees) ? input.trees : [])
+    .filter((t) => Number.isInteger(Number(t?.id)))
+    .map((t) => ({ item: treeById.get(Number(t.id)), quantity: Math.min(500, Math.max(1, Math.floor(Number(t.quantity)) || 1)) }))
+    .filter((t) => t.item);
+  const bundleLines = (Array.isArray(input?.bundles) ? input.bundles : [])
+    .map((id) => bundleById.get(Number(id)))
+    .flatMap((b) => (b ? [b] : []));
+
+  const lines: string[] = [`المساحة: ${area} م²`];
+  if (treeLines.length > 0) {
+    lines.push("الشجر المختار:");
+    for (const { item, quantity } of treeLines) lines.push(`- ${item!.nameAr} (${item!.nameEn}) × ${quantity}`);
+  }
+  if (bundleLines.length > 0) {
+    lines.push("الباقات المطلوبة:");
+    for (const b of bundleLines) lines.push(`- ${b.nameAr} (${b.nameEn})`);
+  }
+  if (notes) lines.push(`ملاحظات: ${notes}`);
+  const message = lines.join("\n").slice(0, 2000);
+
+  const db = getDb();
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [{ recent }] = await db
+    .select({ recent: count() })
+    .from(schema.enquiries)
+    .where(and(eq(schema.enquiries.phone, phone), gte(schema.enquiries.createdAt, dayAgo)));
+  if (recent >= 3) return { errors: { form: msg("استلمنا طلباتك، وهنكلمك قريب.", "We already have your requests and will call you soon.") } };
+
+  await db.insert(schema.enquiries).values({ topic: "planting", name, phone, city, area, message });
+  return { ok: true };
 }

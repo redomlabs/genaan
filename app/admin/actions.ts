@@ -93,7 +93,7 @@ export async function uploadImage(formData: FormData): Promise<{ url?: string; e
   const check = IMAGE_TYPES[file.type];
   if (!check || !check(buffer)) return { error: await msg("الصورة لازم تكون WebP أو JPEG أو PNG.", "Images must be WebP, JPEG or PNG.") };
   const id = randomBytes(16).toString("base64url");
-  await getDb().insert(schema.media).values({ id, mime: file.type, size: buffer.length, data: buffer });
+  await getDb().insert(schema.media).values({ id, mime: file.type, size: buffer.length, data: buffer.toString("base64") });
   return { url: `/media/${id}` };
 }
 
@@ -138,9 +138,12 @@ export async function saveItem(input: ItemInput): Promise<ActionResult> {
   const nameEn = str(input.nameEn, 80);
   if (!kind) return { error: await msg("اختار النوع.", "Choose a type.") };
   if (!nameAr || !nameEn) return { error: await msg("اكتب الاسم بالعربي والإنجليزي.", "Enter the name in Arabic and English.") };
-  const price = int(input.price);
-  if (SELLABLE_KINDS.includes(kind) && price === null) {
-    return { error: await msg("الشجر اللي بيتباع لازم يكون له سعر.", "Trees for sale need a price.") };
+  // A price of 0 or empty means "price on request" and is stored as NULL.
+  let price = int(input.price);
+  if (price === 0) price = null;
+  if (kind === "seed" && !price) {
+
+    return { error: await msg("بذور الباكت لازم يكون لها سعر.", "Seed packets need a price.") };
   }
   const areaValue = Number(input.areaPerUnit);
   const values = {
@@ -217,11 +220,11 @@ export async function saveBundle(input: BundleInput): Promise<ActionResult> {
   const service: Service = input.service === "planting" ? "planting" : "business";
   const nameAr = str(input.nameAr, 80);
   const nameEn = str(input.nameEn, 80);
-  const price = int(input.price);
+  const price = int(input.price) ?? 0;
   const areaMin = int(input.areaMin) ?? 0;
   const areaMax = int(input.areaMax) ?? 0;
   if (!nameAr || !nameEn) return { error: await msg("اكتب اسم الباقة بالعربي والإنجليزي.", "Enter the bundle name in Arabic and English.") };
-  if (price === null || price <= 0) return { error: await msg("اكتب سعر الباقة.", "Enter the bundle price.") };
+  if (int(input.price) === null) return { error: await msg("اكتب سعر الباقة (اكتب 0 لو السعر بالطلب).", "Enter the bundle price (enter 0 if priced on request).") };
   if (areaMax && areaMax < areaMin) return { error: await msg("أقصى مساحة لازم تكون أكبر من أقل مساحة.", "The maximum area must be larger than the minimum.") };
 
   const db = getDb();
@@ -321,11 +324,12 @@ export async function deleteZone(id: number): Promise<ActionResult> {
 const SETTING_FIELDS = {
   fees: ["planting_fee_per_tree", "planting_visit_fee", "free_delivery_threshold"],
   contact: ["phone", "whatsapp", "email", "instagram", "facebook", "address_ar", "address_en"],
+  payment: ["payment_instapay", "payment_vodafone", "payment_bank_name", "payment_bank_account", "payment_bank_iban"],
 } as const;
 
 export async function saveSettings(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   await requireAdmin();
-  const group = formData.get("group") === "fees" ? "fees" : "contact";
+  const group = (["fees", "contact", "payment"] as const).find((g) => g === formData.get("group")) ?? "contact";
   const rows: { key: string; value: string }[] = [];
   for (const key of SETTING_FIELDS[group]) {
     const raw = str(formData.get(key), 300);
